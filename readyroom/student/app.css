@@ -1,0 +1,56 @@
+/* 학생 앱 — 휴대폰 화면, 코드로 시작 · 오늘 할 일 · 숙제 사진 내기 · 피드백 · 질문 */
+main { max-width: 560px; padding: 24px 20px calc(40px + var(--sab)); }
+.brand { font-size: 20px; font-weight: 900; margin-bottom: 40px; }
+.brand small { font-size: 13px; font-weight: 500; color: var(--ink-3); margin-left: 6px; }
+.top { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; border-bottom: 1px solid var(--line); max-width: 560px; }
+.top .brand { margin: 0; }
+.bell { background: none; border: 1.5px solid var(--ink); padding: 6px 12px; font-weight: 700; cursor: pointer; }
+.bell .num { background: var(--accent); color: var(--paper); padding: 0 6px; margin-left: 4px; }
+h1 { font-size: 30px; letter-spacing: -.02em; margin: 6px 0 20px; }
+h2 { font-size: 20px; margin: 28px 0 6px; }
+.code input { font-family: var(--mono); letter-spacing: .2em; text-transform: uppercase; font-size: 22px; }
+.notice { border-left: 3px solid var(--accent); padding: 8px 12px; background: var(--paper-2); }
+.list { border-top: 1.5px solid var(--ink); }
+.list > div, .todo, .nitem, .qa { display: block; padding: 16px 2px; border-bottom: 1px solid var(--line); }
+.todo { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; }
+.todo b { display: block; font-size: 18px; }
+.todo small { color: var(--ink-3); }
+.todo .st { font-weight: 700; white-space: nowrap; font-size: 15px; }
+.todo.s-none .st { color: var(--accent); }
+.todo.s-returned .st { color: var(--ok); }
+.foot { margin-top: 24px; color: var(--ink-3); }
+.hwtitle { margin-bottom: 2px; }
+.fbbox { border: 1.5px solid var(--accent); background: var(--paper-2); padding: 14px 16px; margin-top: 18px; }
+.fbbox h2 { margin: 0 0 8px; display: flex; justify-content: space-between; align-items: baseline; }
+.fbbox .big { font-size: 30px; color: var(--accent); }
+.fbtext { font-size: 17px; line-height: 1.7; white-space: pre-wrap; margin: 6px 0 0; }
+.acc { color: var(--accent); font-weight: 700; }
+.dz { border: 1.5px dashed var(--ink-3); background: var(--paper-2); padding: 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin: 10px 0; }
+.dz.over { border-color: var(--accent); }
+.btn.small { min-height: 40px; padding: 0 14px; font-size: 15px; }
+.btn.wide { width: 100%; margin-top: 10px; }
+.btn.cam { width: 100%; }
+.thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.thumbs figure { margin: 0; width: calc(33.3% - 6px); }
+.thumbs img { width: 100%; height: 120px; object-fit: cover; border: 1px solid var(--line); display: block; background: #fff; }
+textarea { width: 100%; padding: 10px 12px; border: 1.5px solid var(--ink); background: var(--paper-2); font-size: 16px; }
+.nitem { width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 16px; }
+.nitem.unread { font-weight: 700; }
+.qa p { margin: 4px 0; }
+.hint { border-left: 3px solid var(--ok); padding-left: 10px; }
+.small { font-size: 14px; }
+
+/* 시연 모드: 화면 위 작은 띠 · 서버 없음 안내 · 도착 알림 */
+.demobar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 6px 16px; background: var(--ink); color: var(--paper); font-size: 14px; font-weight: 700; }
+.demobar > span:first-child { flex-basis: 100%; }
+.demobar .grow { flex: 1; }
+.demobar .link { color: var(--paper); }
+.demobar .btn.small { min-height: 32px; padding: 0 12px; background: var(--ink); color: var(--paper); border-color: var(--paper); }
+.jtop { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 32px; }
+.jtop .brand { margin: 0; }
+.nosrv { margin: 0 0 24px; padding: 12px 14px; }
+.nosrv p { margin: 0 0 10px; }
+.err .btn.small { margin-left: 6px; vertical-align: middle; }
+.notice.arrived { margin: 0 0 16px; font-weight: 700; }
+.top .bell { white-space: nowrap; }
+.jtop .link { text-align: right; }

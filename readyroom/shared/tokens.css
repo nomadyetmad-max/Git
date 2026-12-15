@@ -1,0 +1,41 @@
+/* 디자인 토큰 (시안 기준) — 미색 종이 + 먹색 + 벽돌 주황 한 색, 모서리 2px, 그림자 없음
+   금지: 그라데이션, 글래스모피즘, 이모지 아이콘, 배지, 일러스트, 3열 카드, 전체 가운데 정렬, 카드 그림자 */
+:root {
+  --paper: #F4F1EA;
+  --paper-2: #FAF8F3;
+  --ink: #1D1B18;
+  --ink-2: #4A463F;
+  --ink-3: #6B665D;
+  --line: #CFC8BA;
+  --accent: #B8441F;
+  --ok: #2F5D3A;
+  --radius: 2px;
+  --font: "Noto Sans CJK KR", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --mono: "Noto Sans Mono", "D2Coding", ui-monospace, monospace;
+  /* 휴대폰 아래쪽 안전 여백(제스처 막대·버튼 줄) — 아래에 붙는 막대는 모두 이만큼 띄움 */
+  --sab: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.55; -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-wrap: anywhere; }
+button, input, select, textarea { font: inherit; color: inherit; border-radius: var(--radius); box-shadow: none; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 22px; border: 1.5px solid var(--ink); background: var(--paper-2); color: var(--ink); font-weight: 700; cursor: pointer; }
+.btn.dark { background: var(--ink); color: var(--paper); }
+.btn.accent { border-color: var(--accent); color: var(--accent); background: transparent; }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn:focus-visible, .field input:focus-visible, .choice:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.field { display: block; margin: 0 0 14px; }
+.field span { display: block; font-size: 14px; font-weight: 700; color: var(--ink-2); margin-bottom: 6px; }
+.field input { width: 100%; height: 50px; padding: 0 14px; border: 1.5px solid var(--ink); background: var(--paper-2); }
+.link { background: none; border: 0; padding: 0; color: var(--ink); text-decoration: underline; text-underline-offset: .25em; cursor: pointer; font-weight: 500; }
+.muted { color: var(--ink-3); }
+.err { color: var(--accent); font-weight: 700; min-height: 1.4em; margin: 6px 0; }
+/* 화면 언어 전환 '한국어 | English' — 작은 글자, 지금 언어만 먹색 굵게 */
+.langsw { display: inline-flex; align-items: baseline; gap: 6px; font-size: 13px; color: var(--ink-3); white-space: nowrap; }
+.langbtn { background: none; border: 0; padding: 2px 0; color: var(--ink-3); cursor: pointer; font-size: 13px; text-decoration: none; }
+.langbtn[aria-current="true"] { color: var(--ink); font-weight: 700; cursor: default; }
+.langbtn:hover:not([aria-current="true"]) { text-decoration: underline; text-underline-offset: .25em; }
+.langbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.langrow { display: flex; justify-content: flex-end; margin: 0 0 6px; }
+.brand, .brand small { white-space: nowrap; }
