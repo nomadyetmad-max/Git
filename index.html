@@ -10,6 +10,8 @@
 :root[data-theme="dark"] { --w: #a9cfb4; --w-bg: #1f2a23; --w-line: #2f3a33; --w-soft: #233029 }
 
 .hero h1 { font-size: 46px }
+.forT { margin-left: auto; font-size: 12px; color: var(--muted); text-decoration: none; white-space: nowrap; padding: 4px 2px }
+.forT:hover { color: var(--navy); text-decoration: underline; text-underline-offset: 3px }
 .counts { display: flex; flex-wrap: wrap; gap: 8px }
 .counts .count.w { background: var(--w-soft); color: var(--w) }
 .sec-h { display: flex; flex-direction: column; gap: 4px }
@@ -133,7 +135,7 @@ dialog.dg::backdrop { background: rgba(18, 32, 31, .45) }
 </style>
 </head><body>
 <div class="wrap">
-  <div class="navrow"><nav class="tabs" aria-label="English Clinic 메뉴"><a href="/" aria-current="page">홈</a><a href="/reading">수식어 찾기</a><a href="/reading/core">문장성분 찾기</a><a href="/writing">글쓰기 첨삭</a><a href="/writing/exam">내신 서술형</a><a href="/me">내 기록</a></nav></div>
+  <div class="navrow"><nav class="tabs" aria-label="English Clinic 메뉴"><a href="/" aria-current="page">홈</a><a href="/reading">수식어 찾기</a><a href="/reading/core">문장성분 찾기</a><a href="/writing">글쓰기 첨삭</a><a href="/writing/exam">내신 서술형</a><a href="/me">내 기록</a></nav><a class="forT" href="/readyroom" target="_blank" rel="noopener">For Teachers</a></div>
 
   <header class="top hero">
     <div class="counts">
