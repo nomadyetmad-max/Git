@@ -9,6 +9,7 @@ import { classesView, timetableView, prepView, historyView } from './manage.js';
 import { homeworkView } from './homework.js';
 import { booksView } from './books.js';
 import { makeView } from './make.js';
+import { settingsView } from './settings.js';
 
 const $app = document.getElementById('app');
 document.title = APP_TITLE;
@@ -478,6 +479,7 @@ async function route() {
   if (v === 'history') return shell('history', (m) => historyView(m, a));
   if (v === 'books') return shell('books', (m) => booksView(m, a));
   if (v === 'make') return shell('make', (m) => makeView(m, a));
+  if (v === 'settings') return shell('settings', (m) => settingsView(m));
   return soonView(v);
 }
 window.addEventListener('hashchange', route);

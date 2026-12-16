@@ -6,6 +6,7 @@
 import { splitPassages, joinPassageLines } from './passages.js';
 import { PAGES_PER_PASSAGE } from './plans.js';
                                            
+import { scoreRows,               } from './grading.js';
 
 // ---------------- 날짜 도우미(서버 lib/date 와 같은 규칙) ----------------
 const pad = (n        ) => String(n).padStart(2, '0');
@@ -96,6 +97,13 @@ const VOCAB                         = {
                                        
                     
                  
+        
+                    
+                  
+                   
+                 
+                     
+                                  
  
                             
                       
@@ -133,7 +141,7 @@ export function seedState(today        , now        , nowMin        )           
     { id: 'demo-cls-c', name: '중2 영어', grade: '중2', other: (wd + 2) % 7, start: base + 220, n: 6, from: 14 },
   ];
   const s            = {
-    v: 1,
+    v: 2,
     day: today,
     seq: 100,
     classes: cls.map((c) => ({
@@ -216,7 +224,7 @@ export function seedState(today        , now        , nowMin        )           
       total: h.total,
       feedback: status === 'returned' ? fb : null,
       feedback_sent_at: status === 'returned' ? now - ago * MIN + 30 * MIN : null,
-      grade: { total: h.total, score, wrong, check, feedback: fb },
+      grade: demoGradeRows(h.total, wrong.map((w) => w.no), check.map((c) => c.no), photos, fb),
       photos: Array.from({ length: photos }, (_v, i) => `draw:${h.id}:${L}:${i + 1}`),
       by_teacher: false,
       submitted_at: now - ago * MIN,
@@ -324,6 +332,27 @@ export function demoGenerate(preset        , passages                           
     });
   });
   return { title, pages };
+}
+
+/**
+ * 가짜 문항별 채점(서버 단계별 채점과 같은 모양): 정답은 ①~⑤ 예시, wrong 번호는 다음 선지를 고른 것처럼,
+ * check 번호는 '다시 읽으니 4로 보여요'(사진에서 확인 필요). 사진이 여러 장이면 번호를 나눠 가짐.
+ */
+export function demoGradeRows(total        , wrongNos          , checkNos          , photos        , feedback        )            {
+  const C = '①②③④⑤';
+  const per = Math.ceil(total / Math.max(1, photos));
+  const rows             = Array.from({ length: total }, (_v, i) => {
+    const no = String(i + 1);
+    const ans = C[(i * 3 + 1) % 5];
+    const pi = Math.min(photos - 1, Math.floor(i / per));
+    const pos = Math.round((((i % per) + 0.5) / per) * 0.8 * 1000 + 150) / 1000;
+    const base = { no, type: '객관식'         , answer: ans, src: 'key'         , pi, pos, axis: 'y'          };
+    if (checkNos.includes(no)) return { ...base, student: String(C.indexOf(ans) + 1), result: 'check', why: '', reason: 'read', alt: '4' };
+    if (wrongNos.includes(no)) return { ...base, student: String(((C.indexOf(ans) + 1) % 5) + 1), result: 'wrong', why: no === '3' ? '빈칸 뒤 문장이 결과를 말함' : '선지 비교 필요' };
+    return { ...base, student: String(C.indexOf(ans) + 1), result: 'ok', why: '' };
+  });
+  const sc = scoreRows(rows);
+  return { v: 2, rows, ...sc, feedback, summary: '', keyed: 'text', key_title: '', notes: {} };
 }
 
 /** 가짜 채점(서버 mockGrade 와 같은 규칙): 사진 1장이면 3·7번 틀림, 2장 이상이면 12번은 '확인 필요' */

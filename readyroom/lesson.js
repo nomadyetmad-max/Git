@@ -97,7 +97,7 @@ export async function lessonScreen(cid, date, openEnd = false) {
     if (s.queued) r.data.lesson = { ...(r.data.lesson || {}), started_at: Date.now() };
   }
   const det = r.data;
-  st = { det, path, att: { ...det.attendance }, hw: { ...det.homework_check } };
+  st = { det, path, att: { ...det.attendance }, hw: { ...det.homework_check }, app: det.app_homework || {} };
   const sub = [det.prev?.next_plan, L.nStudents(det.students.length)].filter(Boolean).join(' · ');
   $app.innerHTML = `<div class="lscreen">
     <header class="lhead"><div><a class="link muted" href="#/lesson">${esc(L.back)}</a>
@@ -118,6 +118,7 @@ export async function lessonScreen(cid, date, openEnd = false) {
   } else {
     paintAtt();
     paintHw();
+    appFill();
     attDrag($('#attBox'));
     hwDrag($('#hwBox'));
   }
@@ -279,10 +280,24 @@ function paintHw() {
       const absent = attOf(s.id) === 'absent';
       const v = st.hw[s.id] || '';
       const streak = (s.streak || 0) + (v === 'none' ? 1 : 0);
-      return `<div class="hwrow${absent ? ' off' : ''}" data-row="${esc(s.id)}"><span class="nm">${esc(s.name)}${streak >= 2 ? `<span class="tagacc">${esc(L.streak(streak))}</span>` : ''}${absent ? `<small class="muted">${esc(L.attName.absent)}</small>` : ''}</span>
+      return `<div class="hwrow${absent ? ' off' : ''}" data-row="${esc(s.id)}"><span class="nm">${esc(s.name)}${appTag(s.id)}${streak >= 2 ? `<span class="tagacc">${esc(L.streak(streak))}</span>` : ''}${absent ? `<small class="muted">${esc(L.attName.absent)}</small>` : ''}</span>
         <span class="seg" role="group" aria-label="${esc(s.name)}">${HWK.map((k) => `<button type="button" data-hw="${esc(s.id)}|${k}" class="h-${k}" aria-pressed="${v === k}" ${absent ? 'disabled' : ''}>${esc(L.hwName[k])}</button>`).join('')}</span></div>`;
     })
     .join('');
+}
+/** 학생 앱으로 지난 숙제를 낸 학생: 아직 비어 있는 칸만 '해 옴'으로(선생님이 정한 값이 먼저, 안 낸 학생은 비워 둠) */
+function appFill() {
+  if (st.det.lesson?.ended_at || !st.det.prev?.homework) return;
+  const fill = st.det.students.filter((s) => st.app[s.id] && !st.hw[s.id] && attOf(s.id) !== 'absent').map((s) => s.id);
+  if (!fill.length) return;
+  for (const sid of fill) st.hw[sid] = 'done';
+  saveHw(fill);
+}
+function appTag(sid) {
+  const a = st.app[sid];
+  if (!a) return '';
+  const t = a.score != null && a.total ? L.appTagScore(a.score, a.total) : L.appTag;
+  return `<small class="apptag" title="${esc(L.appTagTitle)}">${esc(t)}</small>`;
 }
 async function saveHw(sids) {
   paintHw();

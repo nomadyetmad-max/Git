@@ -1,7 +1,7 @@
 // 학생 앱: 선생님 코드로 시작 → (만 14세 미만은 보호자 동의 대기) → 오늘 할 일 → 숙제 사진 내기(끌어 놓기·고르기·붙여 넣기·사진 찍기)
 // → 피드백 보기 · 질문하고 힌트 받기 · 알림(누르면 그 화면으로). 화면 글은 shared/i18n(한국어·영어 묶음)에서만.
 import { S, APP_TITLE, langSwitchHtml, wireLangSwitch } from './shared/i18n.js';
-import { shrinkImage, putPhoto, photoSrc, MAX_PHOTOS } from './shared/image.js';
+import { shrinkImage, shrinkForUpload, putPhoto, putHomeworkPhoto, photoQuality, photoSrc, MAX_PHOTOS } from './shared/image.js';
 import { api, setToken, getToken, fullUrl, isDemo, startDemo, resetDemo, hasServer } from './api.js';
 
 const T = S.student;
@@ -159,9 +159,11 @@ async function homework(id) {
     ${st === 'checking' ? `<p class="notice">${esc(T.checking)}</p>` : ''}
     ${sub ? `<section><h2>${esc(T.myPhotos)}</h2><div class="thumbs" id="mine"></div></section>` : ''}
     <section><h2>${esc(sub ? T.resubmit : T.submitTitle)}</h2><p class="muted">${esc(T.submitHint)}</p>
+      <p class="shot" id="shotTip"><b>${esc(T.shotTip)}</b> ${esc(T.shotTipBody)}</p>
       <div id="dz"></div>
       <label class="btn cam">${esc(T.camera)}<input type="file" accept="image/*" capture="environment" id="cam" hidden></label>
       <div class="thumbs" id="pre"></div>
+      <div id="qwarn"></div>
       <p class="err" id="say" aria-live="polite"></p>
       <button class="btn dark wide" id="send" disabled>${esc(T.submit)}</button></section>
     <section><h2>${esc(T.ask)}</h2><p class="muted">${esc(T.askHint)}</p>
@@ -175,6 +177,28 @@ async function homework(id) {
   const paint = () => {
     $('#pre').innerHTML = picked.map((p, i) => `<figure><img alt="" src="${esc(p.url)}"><button class="link" data-rm="${i}">${esc(T.remove)}</button></figure>`).join('');
     $('#send').disabled = !picked.length;
+    paintWarn();
+  };
+  // 어둡거나 흐린 사진: 막지 않고 다시 찍을지만 물음
+  const paintWarn = () => {
+    const dark = [];
+    const blur = [];
+    picked.forEach((p, i) => {
+      if (p.q?.dark) dark.push(i + 1);
+      if (p.q?.blurry) blur.push(i + 1);
+    });
+    const all = [...new Set([...dark, ...blur])].sort((a, b) => a - b);
+    const box = $('#qwarn');
+    if (!all.length) return (box.innerHTML = '');
+    const w = dark.length && blur.length ? T.warnBoth : dark.length ? T.warnDark : T.warnBlur;
+    box.innerHTML = `<div class="qwarn" role="alert"><b>${esc(T.warnWhich(all))} ${esc(w)}</b> — ${esc(T.warnAsk)}
+      <div class="qrow"><button type="button" class="btn small" id="retake">${esc(T.retake)}</button><button type="button" class="btn small" id="sendAny">${esc(T.sendAnyway)}</button></div></div>`;
+    $('#retake').onclick = () => {
+      for (let i = picked.length - 1; i >= 0; i--) if (picked[i].q?.dark || picked[i].q?.blurry) picked.splice(i, 1);
+      paint();
+      $('#cam').click();
+    };
+    $('#sendAny').onclick = () => $('#send').click();
   };
   const add = (files) => {
     for (const f of files) {
@@ -182,7 +206,12 @@ async function homework(id) {
         $('#say').textContent = T.tooMany;
         break;
       }
-      picked.push({ file: f, url: URL.createObjectURL(f) });
+      const p = { file: f, url: URL.createObjectURL(f), q: null };
+      picked.push(p);
+      photoQuality(f).then((q) => {
+        p.q = q;
+        if (picked.includes(p)) paintWarn();
+      });
     }
     paint();
   };
@@ -200,17 +229,19 @@ async function homework(id) {
   $('#send').onclick = async () => {
     $('#send').disabled = true;
     const keys = [];
+    const parts = [];
     for (const [i, p] of picked.entries()) {
       $('#say').textContent = T.uploading(i + 1, picked.length);
-      const key = await upload(id, p.file);
-      if (!key) {
+      const up = await uploadHw(id, p.file);
+      if (!up) {
         $('#say').textContent = S.errors.network;
         $('#send').disabled = false;
         return;
       }
-      keys.push(key);
+      keys.push(up.key);
+      for (const x of up.parts) parts.push({ of: up.key, ...x });
     }
-    const r = await api(`/student/homework/${id}/submit`, { method: 'POST', body: { keys } });
+    const r = await api(`/student/homework/${id}/submit`, { method: 'POST', body: { keys, ...(parts.length ? { parts } : {}) } });
     if (!r.ok) {
       $('#say').textContent = S.errors[r.code] || S.errors.network;
       $('#send').disabled = false;
@@ -238,6 +269,19 @@ async function homework(id) {
     qfile = null;
     $('#qsay').textContent = T.askSent;
   };
+}
+
+/** 숙제 사진: 긴 변 3000px(서버 한도 안으로 압축) + 채점용 조각 2~3개 */
+async function uploadHw(homeworkId, file) {
+  const blob = await shrinkForUpload(file);
+  return putHomeworkPhoto(
+    blob,
+    async (type, size) => {
+      const u = await api(`/student/homework/${homeworkId}/upload-url`, { method: 'POST', body: { content_type: type, size } });
+      return u.ok ? u.data : null;
+    },
+    fullUrl,
+  );
 }
 
 async function upload(homeworkId, file) {

@@ -347,12 +347,39 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
 .qrow p { margin: 0 0 6px; }
 .qrow textarea { margin-bottom: 6px; }
 .hwfoot { border-top: 1.5px solid var(--ink); margin-top: 30px; padding-top: 18px; text-align: left; }
+/* 문항별 채점 표 — 확정 점수가 먼저, 확인 필요는 벽돌색 한 가지로만 */
+.gsum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 4px 0 10px; }
+.gsum b.num { font-size: 22px; }
+.gsum .acc, .gtab .acc { color: var(--accent); }
+.gchk { display: grid; gap: 10px; margin: 0 0 12px; }
+.gci { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; border-left: 3px solid var(--accent); padding: 4px 0 4px 10px; }
+.gci p { margin: 0 0 4px; }
+.gci .acts { margin-top: 6px; gap: 8px; }
+.gcrop { padding: 0; border: 1px solid var(--line); background: #fff; cursor: zoom-in; display: block; width: 100%; }
+.gcrop canvas { width: 100%; height: auto; display: block; }
+.gtab { width: 100%; border-collapse: collapse; margin: 0 0 12px; font-size: 15px; }
+.gtab th, .gtab td { border-top: 1px solid var(--line); padding: 5px 6px; text-align: left; vertical-align: top; }
+.gtab th { font-weight: 500; color: var(--ink-3); font-size: 13px; }
+.gtab tr.g-wrong td:first-child, .gtab tr.g-blank td:first-child, .gtab tr.g-check td:first-child { border-left: 3px solid var(--accent); }
+.glink { background: none; border: 0; padding: 0; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font: inherit; }
+.apptag { display: inline-block; margin-left: 6px; font-size: 12px; font-weight: 500; color: var(--accent); border: 1px solid var(--accent); padding: 0 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* 설정 · 위험한 작업 */
+.danger { border: 1.5px solid var(--accent); padding: 16px 18px; max-width: 860px; }
+.danger h2 { color: var(--accent); margin: 0 0 6px; font-size: 20px; }
+.danger table { width: 100%; border-collapse: collapse; font-size: 15px; margin: 8px 0; }
+.danger th, .danger td { border-top: 1px solid var(--line); padding: 5px 6px; text-align: left; }
+.danger th { font-weight: 500; color: var(--ink-3); font-size: 13px; }
+.danger .confirm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.danger .confirm input { width: 160px; height: 44px; border: 1.5px solid var(--ink); background: var(--paper); padding: 0 10px; }
+.btn.danger-go { border-color: var(--accent); background: var(--accent); color: var(--paper); }
+.btn.danger-go:disabled { opacity: .45; cursor: not-allowed; }
 .hwfoot .btn { min-height: 62px; font-size: 20px; }
 @media (max-width: 860px) {
   .stat3 dd { font-size: 32px; }
   .ph { width: calc(50% - 4px); height: 170px; }
   .sub.open { margin: 8px -6px; padding: 0 8px; }
   .hwfoot { padding-bottom: var(--sab); }
+  .gci { grid-template-columns: 1fr; }
 }
 
 /* ---------- 묶음 5: 교재 탭 · 자료 만들기(시안 5) · 자료 보기 ---------- */

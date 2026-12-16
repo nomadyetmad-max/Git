@@ -3,9 +3,10 @@
 //   사진·자료 주소(rr-demo:…)도 아래 fetch 가로채기가 기기 안에서 돌려줍니다. 다른 주소로 나가는 fetch 는 막습니다.
 // - 데이터는 메모리 + localStorage(rr.demo.state)에만. 실제 계정·실제 서버 데이터에는 쓰지 않습니다.
 // - 자료·채점·교재 인식은 서버 가짜 생성기와 같은 방식의 예시(shared/demo-data)만 씁니다.
-import { seedState, addMaterial, demoGenerate, demoGrade, demoOcr, demoPhotoSvg, renderDemoMaterial, normalizePrint, nextClassDate, addDays, weekdayOf, lessonKey, demoYmd, nosLabel, DEMO_ACADEMY, DEMO_TEACHER } from './shared/demo-data.js';
+import { seedState, addMaterial, demoGenerate, demoGradeRows, demoOcr, demoPhotoSvg, renderDemoMaterial, normalizePrint, nextClassDate, addDays, weekdayOf, lessonKey, demoYmd, nosLabel, DEMO_ACADEMY, DEMO_TEACHER } from './shared/demo-data.js';
 import { PLANS, PAGES_PER_PASSAGE } from './shared/plans.js';
 import { parseNums } from './shared/passages.js';
+import { scoreRows } from './shared/grading.js';
 import { S } from './shared/i18n.js';
 
 const FLAG = 'rr.demo';
@@ -72,7 +73,7 @@ function load() {
   if (st && st.day === today()) return st;
   try {
     const s = JSON.parse(ls.get(STATE) || 'null');
-    st = s && s.v === 1 && s.day === today() ? s : null; // 날짜가 바뀌면 새로 시작(오늘 수업이 늘 보이도록)
+    st = s && s.v === 2 && s.day === today() ? s : null; // 날짜가 바뀌면 새로 시작(오늘 수업이 늘 보이도록)
   } catch {
     st = null;
   }
@@ -249,6 +250,7 @@ function lessonDetail(cid, date) {
     prev: prev ? { date: prev.date, content: prev.content, homework: prev.homework, next_plan: prev.next_plan, notes: prev.notes } : null,
     attendance: att,
     homework_check: hw,
+    app_homework: appHomework(c.id, prev),
     materials: preparedFor(c.id, date),
   };
 }
@@ -390,6 +392,18 @@ const hwOf = (id) => {
 
 function manualGrade(id, b) {
   const s = subOf(id);
+  if (s.grade?.rows && b.resolve) {
+    const rows = s.grade.rows;
+    let i = Number.isInteger(b.resolve.i) ? b.resolve.i : rows.findIndex((x) => x.no === String(b.resolve.no ?? '') && x.result === 'check');
+    const result = ['ok', 'wrong', 'blank'].includes(b.resolve.result) ? b.resolve.result : b.resolve.correct === true ? 'ok' : b.resolve.correct === false ? 'wrong' : null;
+    if (i < 0 || i >= rows.length || !result) throw new E('bad_request');
+    rows[i] = { ...rows[i], result, by: 'teacher' };
+    Object.assign(s.grade, scoreRows(rows));
+    s.score = s.grade.score;
+    s.total = s.grade.total;
+    s.status = s.status === 'returned' ? 'returned' : s.grade.checkN ? 'needs_check' : 'graded';
+    return { status: s.status, score: s.score, total: s.total, grade: s.grade };
+  }
   const g = s.grade || { wrong: [], check: [] };
   g.wrong = g.wrong || [];
   g.check = g.check || [];
@@ -412,17 +426,66 @@ function manualGrade(id, b) {
   return { status: s.status, score, total };
 }
 
+function feedbackDraft(id) {
+  const s = subOf(id);
+  const rows = s.grade?.rows;
+  if (!rows) throw new E('bad_request');
+  const bad = rows.filter((r) => r.result === 'wrong' || r.result === 'blank').map((r) => r.no);
+  const feedback = bad.length ? `${bad.join('·')}번을 다시 풀어 보고, 틀린 이유를 한 줄씩 적어 오세요. 나머지는 잘했어요.` : '모두 맞았어요. 이대로만 해요.';
+  Object.assign(s.grade, { feedback, summary: bad.length ? `틀린 문항 ${bad.join('·')}` : '모두 맞음' });
+  return { feedback, summary: s.grade.summary };
+}
+
+// 위험한 작업(시연): 시연 기록만 — 내 반(시연 반)의 제출·질문을 지움
+function recordsSummary() {
+  const cids = new Set(st.classes.map((c) => c.id));
+  const hws = new Map(st.homework.filter((h) => cids.has(h.class_id)).map((h) => [h.id, h]));
+  const map = new Map();
+  const row = (sid, cid) => {
+    const k = sid + '|' + cid;
+    if (!map.has(k)) map.set(k, { student_id: sid, name: st.students.find((x) => x.id === sid)?.name || '', class_id: cid, class_name: st.classes.find((c) => c.id === cid)?.name || '', submissions: 0, photos: 0, questions: 0 });
+    return map.get(k);
+  };
+  for (const x of st.subs) {
+    const h = hws.get(x.homework_id);
+    if (!h) continue;
+    const r = row(x.student_id, h.class_id);
+    r.submissions++;
+    r.photos += x.photos.length;
+  }
+  for (const q of st.questions) if (cids.has(q.class_id)) row(q.student_id, q.class_id).questions++;
+  const students = [...map.values()].sort((a, b) => a.class_name.localeCompare(b.class_name, 'ko') || a.name.localeCompare(b.name, 'ko'));
+  const sum = (k) => students.reduce((n, x) => n + x[k], 0);
+  return { scope: 'mine', classes: cids.size, students, totals: { submissions: sum('submissions'), photos: sum('photos'), questions: sum('questions') } };
+}
+function purgeRecords(b) {
+  if (b.confirm !== 'purge') throw new E('bad_request');
+  const t = recordsSummary().totals;
+  st.subs = [];
+  st.questions = [];
+  return { deleted: { ...t, files: t.photos } };
+}
+// 수업 시작: 지난 수업 숙제를 앱으로 낸 학생
+function appHomework(cid, prev) {
+  const out = {};
+  if (!prev) return out;
+  const h = st.homework.find((x) => x.lesson_key === lessonKey(cid, prev.date));
+  if (!h) return out;
+  for (const x of st.subs.filter((y) => y.homework_id === h.id)) out[x.student_id] = { status: x.status, score: x.score, total: x.total, check: x.grade?.checkN || 0 };
+  return out;
+}
+
 function submit(hwId, sid, keys, byTeacher) {
   const h = hwOf(hwId);
   if (!roster(h.class_id).some((r) => r.id === sid)) throw new E('not_found');
   if (!Array.isArray(keys) || !keys.length) throw new E('bad_request');
-  const g = demoGrade(keys.length, h.total);
+  const g = demoGradeRows(h.total, ['3', '7'], keys.length >= 2 && h.total >= 12 ? ['12'] : [], keys.length, "3번은 빈칸 뒤 문장이 '결과'를 말해요. 앞 문장과의 관계를 다시 보고 고쳐 오세요. 7번은 수업 때 같이 봐요.");
   let s = st.subs.find((x) => x.homework_id === h.id && x.student_id === sid);
   if (!s) {
     s = { id: nid('sub'), homework_id: h.id, student_id: sid, photos: [] };
     st.subs.push(s);
   }
-  Object.assign(s, { status: g.check.length ? 'needs_check' : 'graded', score: g.score, total: g.total, feedback: null, feedback_sent_at: null, grade: g, photos: [...s.photos, ...keys].slice(-8), by_teacher: byTeacher, submitted_at: Date.now() });
+  Object.assign(s, { status: g.checkN ? 'needs_check' : 'graded', score: g.score, total: g.total, feedback: null, feedback_sent_at: null, grade: g, photos: [...s.photos, ...keys].slice(-8), by_teacher: byTeacher, submitted_at: Date.now() });
   st.usage.grade += keys.length;
   return { id: s.id, status: s.status };
 }
@@ -693,6 +756,9 @@ const ROUTES = [
     return {};
   }),
   R('POST', `/submissions/${ID}/grade`, (m, b) => manualGrade(m[1], b)),
+  R('POST', `/submissions/${ID}/feedback-draft`, (m) => feedbackDraft(m[1])),
+  R('GET', '/homework/records', () => recordsSummary()),
+  R('POST', '/homework/records/purge', (_m, b) => purgeRecords(b)),
   R('POST', `/homework/${ID}/remind`, (m, b) => {
     const h = hwOf(m[1]);
     const s = roster(h.class_id).find((x) => x.id === b.student_id);
