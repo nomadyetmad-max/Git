@@ -215,16 +215,17 @@ export function seedState(today        , now        , nowMin        )           
   const sub = (h                               , L        , status        , wrong                               , check                               , photos        , ago        , feedback         ) => {
     const score = h.total - wrong.length - check.length;
     const fb = feedback || (wrong.length ? `${wrong.map((w) => w.no).join('·')}번을 다시 풀어 보고, 틀린 이유를 한 줄씩 적어 오세요.` : '모두 맞았어요. 이대로만 해요.');
+    const g = demoGradeRows(h.total, wrong.map((w) => w.no), check.map((c) => c.no), photos, fb);
     s.subs.push({
       id: `demo-sub-${h.id.slice(-9)}${L.toLowerCase()}`,
       homework_id: h.id,
       student_id: sid(L),
       status,
-      score,
-      total: h.total,
+      score: g.score ?? score,
+      total: g.total ?? h.total, // 확정 점수: 확인 필요 문항은 분모에서 뺌
       feedback: status === 'returned' ? fb : null,
       feedback_sent_at: status === 'returned' ? now - ago * MIN + 30 * MIN : null,
-      grade: demoGradeRows(h.total, wrong.map((w) => w.no), check.map((c) => c.no), photos, fb),
+      grade: g,
       photos: Array.from({ length: photos }, (_v, i) => `draw:${h.id}:${L}:${i + 1}`),
       by_teacher: false,
       submitted_at: now - ago * MIN,

@@ -114,7 +114,6 @@ function form(kind) {
 
 // ---------------- 로그인한 뒤 공통 틀 ----------------
 const NAV = (n) => [
-  ['top', 'start', n.start],
   ['top', 'home', n.home],
   ['top', 'lesson', n.lesson],
   ['top', 'homework', n.homework],
@@ -300,7 +299,7 @@ async function homeView() {
       return;
     }
     const d = r.data;
-    hwBadge = d.homework.unchecked;
+    hwBadge = d.homework.needs_check; // 왼쪽 메뉴 숫자 = 선생님이 지금 확인할 것
     const H = S.home;
     const now = new Date();
     const nowMin = now.getHours() * 60 + now.getMinutes();
@@ -320,6 +319,8 @@ async function homeView() {
         return `<tr class="${c === next ? 'cur' : ''}"><td class="num">${esc(hm(c.start_min))}</td><td><b><a href="#/lesson/${esc(c.id)}/${esc(d.date)}">${esc(c.name)}</a></b></td><td>${esc(c.prev?.next_plan || '—')}</td><td>${mat}</td><td>${esc(att)}</td></tr>`;
       })
       .join('');
+    // 위 숙제 칸과 겹치는 줄(확인 필요 숙제 수)은 브리핑에서 뺌
+    d.briefing = d.briefing.filter((b) => b.key !== 'hwcheck');
     const brief = d.briefing.length ? `<ul class="brief">${d.briefing.slice(0, 4).map(briefLi).join('')}</ul>` : `<div class="empty">${esc(S.shell.noBriefing)}</div>`;
     main.innerHTML = `<div class="crumb">${esc(S.shell.nav.home)}</div>
       <div class="headrow"><div><div class="date">${esc(fDate(d.date))}</div><p class="summary">${esc(summary)}</p></div>
@@ -328,9 +329,9 @@ async function homeView() {
         <div class="mode-lesson"><span class="small-cap">${until}</span><h2>${esc(S.shell.lessonMode)}</h2>${nextLine}
           <div class="mact">${next ? `<a class="btn" href="#/lesson/${esc(next.id)}/${esc(d.date)}" id="startLesson">${esc(S.shell.startLesson)}</a><span class="hint">${esc(S.shell.startHint)}</span>` : d.class_count ? `<a class="btn" href="#/lesson">${esc(H.openLessonMode)}</a>` : `<a class="btn" href="#/classes">${esc(H.makeFirstClass)}</a>`}</div></div>
         <div class="mode-hw"><span class="small-cap">${esc(H.hwCap)}</span><h2>${esc(S.shell.homeworkMode)}</h2>
-          <p class="big"><b class="num">${d.homework.unchecked}</b><span>${esc(H.hwToCheck)}</span></p>
-          <dl class="hwnums"><div><dt>${esc(H.autoDone)}</dt><dd class="num">${d.homework.graded}</dd></div><div><dt>${esc(H.needCheck)}</dt><dd class="num acc">${d.homework.needs_check}</dd></div></dl>
-          <a class="btn accent" href="#/homework" id="checkHw">${esc(S.shell.checkHomework)}</a></div>
+          <p class="big${d.homework.needs_check ? ' acc' : ''}"><b class="num">${d.homework.needs_check}</b><span>${esc(H.hwToCheck)}</span></p>
+          <dl class="hwnums"><div><dt>${esc(H.autoDone)}</dt><dd class="num">${d.homework.graded}</dd></div></dl>
+          <a class="btn" href="#/homework" id="checkHw">${esc(S.shell.checkHomework)}</a></div>
       </section>
       <section class="below">
         <div><div class="h3row"><h3>${esc(S.shell.todayLessons)}</h3><a class="link muted" href="#/timetable">${esc(H.toTimetable)}</a></div>

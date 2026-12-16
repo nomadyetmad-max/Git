@@ -104,10 +104,10 @@ export async function lessonScreen(cid, date, openEnd = false) {
       <h1>${esc(det.class.name)} · ${esc(isToday ? L.screenTitle : L.recordTitle(md(date)))} <small>${esc(sub)}</small></h1></div>
       ${isToday && det.lesson?.started_at && !det.lesson?.ended_at ? `<div class="timer"><small>${esc(L.running)}</small><b class="num" id="tmr">00:00</b></div>` : det.lesson?.ended_at ? `<div class="timer"><small>${esc(L.stateDone)}</small></div>` : ''}
     </header>
-    <div class="lcols">
+    <div class="lcols${det.materials.length ? '' : ' nomat'}">
       <section class="latt"><h2>${esc(L.att)}</h2><p class="muted">${esc(L.attHint)}</p><div id="attBox"></div></section>
       <section class="lhw"><h2>${esc(L.hwCheck)}</h2><p class="muted">${esc(det.prev?.homework ? L.prevHwLine(det.prev.homework) : L.noPrevHw)}</p><div id="hwBox"></div>
-        <button class="btn dark wide" id="hwAll">${esc(L.allDone)}</button><p class="muted small">${esc(L.allDoneHint)}</p></section>
+        <button class="btn wide" id="hwAll">${esc(L.allDone)}</button><p class="muted small">${esc(L.allDoneHint)}</p></section>
       <section class="lmat"><h2>${esc(L.todayMat)}</h2><p class="muted">${esc(L.matHint)}</p><div class="mats">${det.materials.length ? det.materials.map(matRow).join('') : `<div class="empty">${esc(L.noMaterials)} <a class="btn small" href="#/prep">${esc(L.toPrep)}</a></div>`}</div></section>
     </div>
     <footer class="lbar"><div id="msgLine"></div><button class="btn endbtn" id="endBtn">${esc(det.lesson?.ended_at ? L.fixEnd : L.endRecord)}</button></footer>

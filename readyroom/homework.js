@@ -30,11 +30,11 @@ export async function homeworkView(main, cid, hid) {
   // 숫자는 지금 고른 숙제 기준(예전 숙제를 골라도 목록과 숫자가 맞게) — 최근 숙제면 반 탭 숫자와 같음
   const n = { graded: sel.submissions.filter((s) => s.status === 'graded').length, needs: sel.submissions.filter((s) => s.status === 'needs_check' || s.status === 'submitted').length, missing: sel.missing.length };
   main.innerHTML = `${head}${tabHtml}
-    <dl class="stat3"><div><dd class="num">${n.graded}</dd><dt>${esc(W.graded)}</dt></div><div class="acc"><dd class="num">${n.needs}</dd><dt>${esc(W.needsCheck)}</dt></div><div><dd class="num">${n.missing}</dd><dt>${esc(W.missing)}</dt></div></dl>
+    <dl class="stat3"><div><dd class="num">${n.graded}</dd><dt>${esc(W.graded)}</dt></div><div class="${n.needs ? 'acc' : ''}"><dd class="num">${n.needs}</dd><dt>${esc(W.needsCheck)}</dt></div><div class="${n.missing ? 'acc' : ''}"><dd class="num">${n.missing}</dd><dt>${esc(W.missing)}</dt></div></dl>
     <div class="hwline">${sel.homeworks.length > 1 ? `<select id="hwPick" aria-label="${esc(W.pickHomework)}">${sel.homeworks.map((h) => `<option value="${esc(h.id)}" ${h.id === hw.id ? 'selected' : ''}>${esc(h.title)}</option>`).join('')}</select>` : `<b>${esc(hw.title)}</b>`}${hw.due_date ? ` <span class="muted">${esc(W.due(md(hw.due_date)))}</span>` : ''}</div>
     <div class="subs" id="subs">${sel.submissions.map(subRow).join('')}${sel.missing.map(missRow).join('')}</div>
     ${sel.questions.length ? `<section class="box"><h3>${esc(W.questions)}</h3>${sel.questions.map(qRow).join('')}</section>` : ''}
-    <div class="hwfoot"><button class="btn dark wide" id="reviewPrep">${esc(W.reviewPrep)}</button><p class="muted small">${esc(W.reviewHint)}</p></div>`;
+    <div class="hwfoot"><button class="btn wide" id="reviewPrep">${esc(W.reviewPrep)}</button><p class="muted small">${esc(W.reviewHint)}</p></div>`;
   const pick = $('#hwPick');
   if (pick) pick.onchange = () => go(`#/homework/${sel.class_id}/${pick.value}`);
   $('#reviewPrep').onclick = async () => {
@@ -75,6 +75,8 @@ export async function homeworkView(main, cid, hid) {
 }
 
 const scoreTxt = (s) => (s.status === 'returned' ? W.sent : s.score != null && s.total ? `${s.score}/${s.total}` : s.status === 'submitted' ? W.grading : W.checkShort);
+// 점수만 큰 숫자, 상태 말(피드백 보냄·채점 중)은 회색 작은 글씨. 주황은 확인 필요가 남은 것만
+const scoreCls = (s) => (s.status === 'returned' || (s.status === 'submitted' && s.score == null) ? 'stt' : `sc num${s.status === 'needs_check' ? ' acc' : ''}`);
 function subRow(s) {
   const g = s.grade || {};
   const v2 = Array.isArray(g.rows);
@@ -84,7 +86,7 @@ function subRow(s) {
   const line = v2 ? '' : wrong.length || check.length ? W.wrongLine(wrong.concat(check), check) : s.status === 'graded' ? W.allRight : '';
   const notes = v2 ? Object.keys(g.notes || {}).filter((k) => g.notes[k] && W.notes[k]).map((k) => W.notes[k]) : [];
   return `<div class="sub${s.status === 'needs_check' ? ' need' : ''}" data-sub="${esc(s.id)}">
-    <button class="srow" aria-expanded="false"><span><b>${esc(s.name)}</b><small class="muted">${esc(W.photoN(s.photos))}${s.by_teacher ? ' · ' + esc(W.byTeacher) : ''}${v2 && g.checkN && s.status !== 'returned' ? ' · ' + esc(W.checkN(g.checkN)) : ''}</small></span><span class="sc num${s.status === 'needs_check' ? ' acc' : ''}">${esc(scoreTxt(s))}</span></button>
+    <button class="srow" aria-expanded="false"><span><b>${esc(s.name)}</b><small class="muted">${esc(W.photoN(s.photos))}${s.by_teacher ? ' · ' + esc(W.byTeacher) : ''}${v2 && g.checkN && s.status !== 'returned' ? ' · ' + esc(W.checkN(g.checkN)) : ''}</small></span><span class="${scoreCls(s)}">${esc(scoreTxt(s))}</span></button>
     <div class="scard" hidden>
       <div class="photos"><p class="muted">${esc(S.common.loading)}</p></div>
       ${errLine ? `<p class="notice">${esc(errLine)}</p>` : ''}${notes.map((n) => `<p class="notice">${esc(n)}</p>`).join('')}${line ? `<p class="wl">${esc(line)}</p>` : ''}
@@ -116,7 +118,7 @@ function gradeTable(s, g) {
 }
 function missRow(m) {
   return `<div class="sub nosub" data-miss="${esc(m.student_id)}"><div class="srow static"><span><b>${esc(m.name)}</b><small class="muted">${esc(W.notYet)}${m.streak >= 2 ? ' · ' + esc(S.lesson.streak(m.streak)) : ''}${m.joined ? '' : ' · ' + esc(W.noApp)}</small></span>
-    <span class="mact">${m.joined ? `<button class="link acc strong" data-remind="${esc(m.student_id)}">${esc(W.remind)}</button>` : ''}<button class="link" data-upopen="${esc(m.student_id)}">${esc(W.uploadFor)}</button></span></div>
+    <span class="mact">${m.joined ? `<button class="btn small" data-remind="${esc(m.student_id)}">${esc(W.remind)}</button>` : ''}<button class="btn small" data-upopen="${esc(m.student_id)}">${esc(W.uploadFor)}</button></span></div>
     <div class="upbox" hidden></div></div>`;
 }
 function qRow(q) {

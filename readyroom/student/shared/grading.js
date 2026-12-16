@@ -187,9 +187,10 @@ export function scoreRows(rows            ) {
   const ok = rows.filter((r) => r.result === 'ok').length;
   const bad = rows.filter((r) => r.result === 'wrong' || r.result === 'blank');
   const chk = rows.filter((r) => r.result === 'check');
+  // 확정 점수: 확인 필요 문항은 아직 확정이 아니라 분모에서 뺌(예: 17/19 확정 · 확인 필요 1개)
   return {
     score: ok,
-    total: rows.length,
+    total: ok + bad.length,
     checkN: chk.length,
     wrong: bad.slice(0, 100).map((r) => ({ no: r.no, why: r.result === 'blank' ? 'blank' : r.why || '' })),
     check: chk.slice(0, 100).map((r) => ({ no: r.no, why: r.reason || 'read' })),

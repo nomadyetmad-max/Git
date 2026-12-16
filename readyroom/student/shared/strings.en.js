@@ -111,7 +111,7 @@ export const S                   = {
   },
   hw: {
     noHomework: 'No homework for this class yet. Homework written in the end-of-lesson record shows up in the student app.',
-    graded: 'Auto-graded',
+    graded: 'Ready to send feedback',
     needsCheck: 'Needs check',
     missing: 'Missing',
     pickHomework: 'Choose homework',
@@ -285,7 +285,7 @@ export const S                   = {
     makeFirstClass: 'Create first class',
     hwCap: 'Homework from the student app',
     hwToCheck: ' to check',
-    autoDone: 'Auto-graded',
+    autoDone: 'Ready to send feedback',
     needCheck: 'Needs your check',
     briefAll: 'See full briefing',
     toTimetable: 'Timetable →',
